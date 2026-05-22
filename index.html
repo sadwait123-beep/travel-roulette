@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<!--
+  =============================================================
+   국내 여행지 룰렛 (HTML 버전) - 국내 30곳
+  =============================================================
+   ★ 사용법 ★
+   이 파일(여행지룰렛.html)을 더블클릭하면 인터넷 브라우저에서
+   바로 실행됩니다. 설치할 것이 하나도 없어요!
+
+   ★ 이 버전의 기능 ★
+   1) 룰렛 - 국내 여행지 30곳(대도시 + 소도시) 중 랜덤 추천
+   2) 볼거리 / 숙소 / 맛집(상세) 정보
+   3) 볼거리·맛집마다 '관련 블로그' 링크 (네이버 블로그 검색)
+   4) '티맵 인기 맛집' 검색 버튼 + 안내
+   5) 네이버 검색 / 네이버 지도 연결
+  =============================================================
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎰 국내 여행지 룰렛</title>
+
+  <style>
+    /* ========================================================
+       [디자인 영역] CSS - 화면을 꾸미는 부분
+       ======================================================== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    body {
+      background: linear-gradient(160deg, #E8F2FF 0%, #F5F9FF 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #2C3E50;
+    }
+    /* 내용을 가운데로 모아주는 상자 */
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* 제목 */
+    .title {
+      text-align: center;
+      font-size: 25px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #7F8C8D;
+      margin-bottom: 20px;
+    }
+
+    /* 룰렛 결과를 보여주는 큰 카드 */
+    .roulette-card {
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 34px 20px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(74, 144, 226, 0.18);
+    }
+    .emoji { font-size: 84px; line-height: 1; }
+    .dest-name { font-size: 32px; font-weight: 800; margin-top: 10px; }
+    .dest-type { font-size: 14px; color: #7F8C8D; margin-top: 4px; }
+
+    /* 결과가 나왔을 때 '톡!' 커지는 애니메이션 */
+    .pop { animation: popIn 0.5s ease; }
+    @keyframes popIn {
+      0%   { transform: scale(0.5); }
+      70%  { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* 공통 버튼 */
+    .btn {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 30px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #FFFFFF;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.7; }
+    .btn-spin  { background: #4A90E2; }  /* 룰렛: 파랑 */
+    .btn-naver { background: #03C75A; }  /* 네이버: 초록 */
+    .btn-map   { background: #5B6BF0; }  /* 지도: 보라 */
+    .btn-tmap  { background: #FF7043; }  /* 티맵: 주황 */
+    .btn:disabled { background: #A9C7E8; cursor: not-allowed; }
+
+    /* 결과 안내 문구 */
+    .result-text {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #4A90E2;
+      margin-top: 16px;
+      min-height: 22px;
+    }
+
+    /* 상세정보 영역 (처음엔 숨김) */
+    .detail { margin-top: 22px; display: none; }
+
+    /* 섹션 제목 */
+    .section-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 22px 0 10px;
+    }
+
+    /* 일반 정보 카드 (볼거리·숙소) */
+    .info-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .info-card .name { font-weight: 700; font-size: 16px; margin-bottom: 5px; }
+    .info-card .desc { font-size: 14px; color: #5A6B7B; line-height: 1.55; }
+
+    /* 가성비/분위기 배지 */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFFFFF;
+      padding: 2px 9px;
+      border-radius: 10px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-value { background: #27AE60; }
+    .badge-mood  { background: #E67E22; }
+
+    /* ★맛집 카드★ */
+    .food-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border-left: 5px solid #E74C3C;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .food-card .food-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #C0392B;
+      margin-bottom: 10px;
+    }
+    .food-row { display: flex; margin-bottom: 6px; font-size: 14px; }
+    .food-label { width: 78px; flex-shrink: 0; font-weight: 700; color: #7F8C8D; }
+    .food-value { flex: 1; color: #2C3E50; line-height: 1.5; }
+
+    /* 관련 블로그 링크 (작은 초록 버튼) */
+    .blog-link {
+      display: inline-block;
+      margin-top: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #03C75A;
+      background: #EAF8EF;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    .blog-link:active { opacity: 0.6; }
+
+    /* 네이버/티맵 검색 박스 */
+    .search-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .search-box .guide {
+      font-size: 13px;
+      color: #7F8C8D;
+      line-height: 1.5;
+    }
+    /* 티맵 안내 작은 글씨 */
+    .tmap-note {
+      font-size: 12px;
+      color: #95A5A6;
+      line-height: 1.5;
+      margin-top: 10px;
+      background: #FFF4F0;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    /* 맨 아래 안내 */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #95A5A6;
+      margin-top: 28px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ===== 제목 ===== -->
+    <h1 class="title">🎰 국내 여행지 룰렛</h1>
+    <p class="subtitle">전국 30곳(대도시 + 소도시) 중 오늘의 여행지를 뽑아드려요!</p>
+
+    <!-- ===== 룰렛 카드 ===== -->
+    <div class="roulette-card">
+      <div class="emoji" id="emoji">❓</div>
+      <div class="dest-name" id="destName">어디로 떠날까?</div>
+      <div class="dest-type" id="destType">&nbsp;</div>
+    </div>
+
+    <!-- 결과 안내 문구 -->
+    <p class="result-text" id="resultText">&nbsp;</p>
+
+    <!-- 룰렛 돌리기 버튼 -->
+    <button class="btn btn-spin" id="spinBtn" onclick="spinRoulette()">
+      🎰 룰렛 돌리기
+    </button>
+
+    <!-- ===== 상세정보 영역 (룰렛을 돌리면 나타남) ===== -->
+    <div class="detail" id="detail"></div>
+
+    <!-- 맨 아래 안내 -->
+    <p class="footer">
+      ※ 맛집·숙소 정보는 참고용 예시예요.<br />
+      정확한 최신 정보는 블로그·네이버·티맵 검색 버튼으로 확인하세요!
+    </p>
+
+  </div>
+
+  <script>
+    /* ========================================================
+       [동작 영역] JavaScript
+       ======================================================== */
+
+    /* --------------------------------------------------------
+       1) 국내 여행지 30곳 데이터
+       각 도시: 볼거리 2곳 / 숙소 2곳(간단히) / 맛집 3곳(상세)
+       -------------------------------------------------------- */
+    const destinations = [
+      {
+        name: '서울', emoji: '🏙️', type: '대도시',
+        region: '서울특별시', summary: '전통 궁궐과 최신 트렌드가 공존하는 수도',
+        attractions: [
+          { name: '경복궁', desc: '조선의 대표 궁궐. 한복을 입으면 입장료가 무료라 인기예요.' },
+          { name: '북촌 한옥마을', desc: '경복궁과 창덕궁 사이의 전통 한옥 골목. 사진 명소예요.' },
+        ],
+        stays: [
+          { name: '명동 시티호텔', type: '가성비', desc: '지하철 접근이 좋아 어디든 이동이 편해요.' },
+          { name: '한강뷰 호텔', type: '분위기', desc: '객실에서 한강 야경을 즐길 수 있어요.' },
+        ],
+        foods: [
+          { name: '광장시장 먹자골목', menu: '빈대떡·마약김밥·육회', price: '1인 약 8,000~1.5만 원',
+            area: '종로구 광장시장',
+            feature: '즉석에서 부쳐주는 빈대떡과 길거리 음식이 가득한 전통시장 골목이에요.' },
+          { name: '우래옥', menu: '평양냉면·불고기', price: '1인 약 1.6~3만 원',
+            area: '중구 을지로 (노포 거리)',
+            feature: '70년 넘은 평양냉면 노포. 슴슴하고 깔끔한 육수가 특징이에요.' },
+          { name: '토속촌 삼계탕', menu: '삼계탕', price: '1인 약 2만 원',
+            area: '종로구 (경복궁 근처)',
+            feature: '경복궁 관광 후 들르기 좋은 삼계탕 맛집. 진한 국물이 일품이에요.' },
+        ],
+      },
+      {
+        name: '부산', emoji: '🌊', type: '대도시',
+        region: '부산광역시', summary: '바다와 도시가 어우러진 대한민국 제2의 도시',
+        attractions: [
+          { name: '해운대 해수욕장', desc: '부산을 대표하는 넓은 백사장. 주변에 즐길 거리가 가득해요.' },
+          { name: '감천문화마을', desc: '산비탈에 알록달록한 집들이 모인 마을. 골목 사진 명소예요.' },
+        ],
+        stays: [
+          { name: '서면 비즈니스 호텔', type: '가성비', desc: '환승역이라 이동이 편한 시내 중심 숙소예요.' },
+          { name: '해운대 오션뷰 호텔', type: '분위기', desc: '객실 창문으로 바다가 바로 보여요.' },
+        ],
+        foods: [
+          { name: '쌍둥이돼지국밥', menu: '돼지국밥·수육백반', price: '1인 약 1~1.3만 원',
+            area: '부산진구 서면시장 골목',
+            feature: '부산 소울푸드 돼지국밥 맛집. 맑고 깔끔한 국물에 24시간 운영해요.' },
+          { name: '가야밀면', menu: '물밀면·비빔밀면', price: '1인 약 8,000~9,000원',
+            area: '부산진구 가야동',
+            feature: '부산에서 탄생한 시원한 면 요리. 살얼음 육수가 더운 날 인기예요.' },
+          { name: '남포동 씨앗호떡', menu: '씨앗호떡', price: '개당 약 1,500~2,000원',
+            area: '중구 남포동 BIFF광장 노점',
+            feature: '바삭한 호떡 속에 견과류를 가득 넣어주는 부산식 길거리 간식이에요.' },
+        ],
+      },
+      {
+        name: '제주', emoji: '🌴', type: '섬',
+        region: '제주특별자치도', summary: '화산섬이 만든 이국적인 풍경과 푸른 바다',
+        attractions: [
+          { name: '성산일출봉', desc: '바다 위로 솟은 거대한 분화구. 해돋이 명소로 유명해요.' },
+          { name: '우도', desc: '성산항에서 배로 15분. 전기 자전거로 섬을 한 바퀴 돌 수 있어요.' },
+        ],
+        stays: [
+          { name: '제주시 게스트하우스', type: '가성비', desc: '공항·시내와 가깝고 여행자끼리 어울리기 좋아요.' },
+          { name: '중문 리조트 호텔', type: '분위기', desc: '바다 전망과 수영장을 갖춘 휴양형 숙소예요.' },
+        ],
+        foods: [
+          { name: '돈사돈', menu: '제주 흑돼지 오겹살·목살', price: '1인 약 1.8~2.5만 원',
+            area: '제주시 노형동',
+            feature: '제주 흑돼지 맛집의 대명사. 두툼한 고기를 멜젓에 찍어 먹어요.' },
+          { name: '자매국수', menu: '고기국수·비빔국수', price: '1인 약 9,000~1.1만 원',
+            area: '제주시 일도이동',
+            feature: '제주 향토 음식인 고기국수 전문점. 진한 돼지 육수가 일품이에요.' },
+          { name: '네거리식당', menu: '갈치조림·갈치구이', price: '1인 약 2~3만 원',
+            area: '서귀포시 매일올레시장 인근',
+            feature: '서귀포 갈치 요리 노포. 큼직한 갈치 조림이 대표 메뉴예요.' },
+        ],
+      },
+      {
+        name: '강릉', emoji: '☕', type: '중소도시',
+        region: '강원특별자치도', summary: '동해 바다와 커피 향이 가득한 힐링 도시',
+        attractions: [
+          { name: '경포해변·경포호', desc: '넓은 백사장과 잔잔한 호수. 호수 둘레 자전거 코스가 인기예요.' },
+          { name: '안목해변 커피거리', desc: '바다를 보며 커피를 마실 수 있는 카페가 줄지어 있어요.' },
+        ],
+        stays: [
+          { name: '강릉역 근처 펜션', type: '가성비', desc: 'KTX역과 가까워 당일치기도 가능해요.' },
+          { name: '경포 바다 펜션', type: '분위기', desc: '테라스에서 바다 일출을 볼 수 있어요.' },
+        ],
+        foods: [
+          { name: '초당할머니순두부', menu: '초당순두부·순두부전골', price: '1인 약 1~1.4만 원',
+            area: '강릉시 초당순두부마을',
+            feature: '바닷물로 간을 맞추는 강릉 명물 순두부. 고소한 생순두부가 별미예요.' },
+          { name: '동화가든', menu: '짬뽕순두부', price: '1인 약 1~1.2만 원',
+            area: '강릉시 초당순두부마을',
+            feature: '맑은 순두부에 해물을 넣어 얼큰하게 끓인 짬뽕순두부로 유명해요.' },
+          { name: '보헤미안 박이추 커피', menu: '핸드드립 커피·라떼', price: '1잔 약 6,000~8,000원',
+            area: '강릉시 연곡면 사천해변 인근',
+            feature: '한국 1세대 바리스타의 카페. 진한 드립 커피가 대표 메뉴예요.' },
+        ],
+      },
+      {
+        name: '경주', emoji: '🏯', type: '중소도시',
+        region: '경상북도', summary: '천 년 신라의 역사가 도시 전체에 살아있는 곳',
+        attractions: [
+          { name: '불국사·석굴암', desc: '유네스코 세계문화유산. 신라의 건축 기술과 불교 예술을 볼 수 있어요.' },
+          { name: '동궁과 월지', desc: '신라 왕궁의 별궁 연못. 밤 조명이 켜지면 야경이 아름다워요.' },
+        ],
+        stays: [
+          { name: '황리단길 게스트하우스', type: '가성비', desc: '인기 거리 황리단길 한가운데라 밤 산책이 편해요.' },
+          { name: '보문단지 리조트', type: '분위기', desc: '호수를 낀 관광단지 안의 휴양형 숙소예요.' },
+        ],
+        foods: [
+          { name: '숙영식당', menu: '쌈밥정식·한정식', price: '1인 약 1.3~1.8만 원',
+            area: '경주시 대릉원 근처',
+            feature: '제철 나물과 쌈 채소, 생선구이가 한 상 가득 차려지는 쌈밥집이에요.' },
+          { name: '교리김밥', menu: '계란 가득 김밥', price: '1줄 약 4,500~5,000원',
+            area: '경주시 첨성대 인근',
+            feature: '계란 지단을 듬뿍 넣어 노란 단면이 특징인 경주 명물 김밥이에요.' },
+          { name: '황남빵 본점', menu: '황남빵(팥앙금 빵)', price: '1개 약 1,000원',
+            area: '경주시 경주역 인근',
+            feature: '얇은 빵에 국산 팥앙금을 가득 채운 경주 대표 디저트예요.' },
+        ],
+      },
+      {
+        name: '전주', emoji: '🍚', type: '중소도시',
+        region: '전라북도', summary: '한옥과 맛의 고장, 슬로시티 미식 도시',
+        attractions: [
+          { name: '전주 한옥마을', desc: '700채가 넘는 한옥 골목. 한복을 빌려 입고 걷는 체험이 인기예요.' },
+          { name: '경기전', desc: '태조 이성계의 초상화를 모신 곳. 고요한 숲길이 산책하기 좋아요.' },
+        ],
+        stays: [
+          { name: '한옥 게스트하우스', type: '가성비', desc: '진짜 한옥 방에서 자보는 특별한 경험을 할 수 있어요.' },
+          { name: '전주 시내 호텔', type: '분위기', desc: '한옥마을까지 도보 이동이 가능한 깔끔한 호텔이에요.' },
+        ],
+        foods: [
+          { name: '가족회관', menu: '전주 전통 비빔밥', price: '1인 약 1.3~1.6만 원',
+            area: '전주시 전동성당 근처',
+            feature: '놋그릇에 30가지 가까운 나물이 담겨 나오는 전주 비빔밥의 정석이에요.' },
+          { name: '현대옥 본점', menu: '콩나물국밥', price: '1인 약 8,000~9,000원',
+            area: '전주시 남부시장 인근',
+            feature: '아삭한 콩나물과 시원한 국물. 수란을 곁들여 먹는 전주식 국밥이에요.' },
+          { name: '전일슈퍼(가맥)', menu: '갑오징어·황태 + 맥주', price: '1인 약 1~1.5만 원',
+            area: '전주시 전주역 인근',
+            feature: '가게에서 맥주를 마시는 전주 가맥 문화. 구운 갑오징어 안주가 유명해요.' },
+        ],
+      },
+      {
+        name: '여수', emoji: '🌃', type: '중소도시',
+        region: '전라남도', summary: '밤바다 야경과 싱싱한 남해 해산물의 항구 도시',
+        attractions: [
+          { name: '여수 해상케이블카', desc: '바다 위를 가로지르는 케이블카. 투명 바닥 칸이 인기예요.' },
+          { name: '오동도', desc: '동백나무가 가득한 작은 섬. 방파제 길을 걸어 들어가요.' },
+        ],
+        stays: [
+          { name: '엑스포역 근처 호텔', type: '가성비', desc: 'KTX역과 가까워 이동이 편리해요.' },
+          { name: '돌산 오션뷰 호텔', type: '분위기', desc: '객실에서 여수 밤바다 야경을 감상할 수 있어요.' },
+        ],
+        foods: [
+          { name: '두꺼비게장', menu: '간장게장·양념게장 백반', price: '1인 약 1.5~2만 원',
+            area: '여수시 여수수산시장 인근',
+            feature: '여수 별미 게장 백반. 짭조름한 간장게장은 밥도둑으로 유명해요.' },
+          { name: '구백식당', menu: '서대회무침·갈치조림', price: '1인 약 1.3~1.8만 원',
+            area: '여수시 구시가지',
+            feature: '여수 향토 음식 서대회무침. 새콤달콤한 양념에 밥을 비벼 먹어요.' },
+          { name: '낭만포차 굴구이', menu: '굴구이·조개구이 모둠', price: '1인 약 2~3만 원',
+            area: '여수시 낭만포차거리',
+            feature: '즉석에서 구워주는 굴·조개를 야경과 함께 즐기는 분위기가 매력이에요.' },
+        ],
+      },
+      {
+        name: '속초', emoji: '🦑', type: '중소도시',
+        region: '강원특별자치도', summary: '설악산과 동해 바다를 함께 누리는 항구 도시',
+        attractions: [
+          { name: '설악산 권금성', desc: '케이블카로 오르는 설악산 봉우리. 단풍철 경치가 환상적이에요.' },
+          { name: '속초 아바이마을', desc: '실향민이 모여 만든 마을. 갯배를 타고 건너는 체험이 유명해요.' },
+        ],
+        stays: [
+          { name: '속초 시내 모텔', type: '가성비', desc: '관광수산시장과 가까워 먹거리 즐기기 좋아요.' },
+          { name: '영랑호 리조트', type: '분위기', desc: '호수와 설악산 풍경을 함께 볼 수 있어요.' },
+        ],
+        foods: [
+          { name: '봉포머구리집', menu: '물회·해물뚝배기', price: '1인 약 1.5~2.5만 원',
+            area: '속초시 봉포항 인근',
+            feature: '신선한 해산물이 푸짐한 물회 맛집. 새콤한 육수가 시원해요.' },
+          { name: '만석닭강정', menu: '닭강정', price: '1통 약 1.5~2만 원',
+            area: '속초관광수산시장',
+            feature: '바삭한 식감이 오래가는 속초 대표 닭강정. 포장 간식으로 인기예요.' },
+          { name: '청초수물회', menu: '물회·회덮밥', price: '1인 약 1.5~2만 원',
+            area: '속초시 청호동',
+            feature: '바다 전망 좋은 물회 전문점. 면사리를 추가해 먹는 사람이 많아요.' },
+        ],
+      },
+      {
+        name: '통영', emoji: '🎨', type: '소도시',
+        region: '경상남도', summary: '한려수도의 아름다운 바다와 예술이 흐르는 항구',
+        attractions: [
+          { name: '동피랑 벽화마을', desc: '언덕 골목마다 벽화가 가득한 마을. 항구가 내려다보여요.' },
+          { name: '통영 케이블카', desc: '미륵산 정상까지 오르는 케이블카. 한려수도 섬 풍경이 펼쳐져요.' },
+        ],
+        stays: [
+          { name: '강구안 게스트하우스', type: '가성비', desc: '항구 중심이라 관광과 먹거리 모두 편해요.' },
+          { name: '통영 바다 펜션', type: '분위기', desc: '한려수도 바다 전망을 즐길 수 있어요.' },
+        ],
+        foods: [
+          { name: '통영 충무김밥', menu: '충무김밥(맨김밥+무김치+오징어)', price: '1인 약 7,000~9,000원',
+            area: '통영시 강구안 일대',
+            feature: '맨김밥에 매콤한 무김치와 오징어무침을 곁들이는 통영 대표 음식이에요.' },
+          { name: '통영 굴요리 전문점', menu: '굴밥·굴구이·굴국밥', price: '1인 약 1.2~2만 원',
+            area: '통영시 일대',
+            feature: '굴 산지 통영의 제철(겨울) 별미. 굴밥과 굴구이가 인기예요.' },
+          { name: '시락국 식당', menu: '시락국(시래기 국밥)', price: '1인 약 7,000~9,000원',
+            area: '통영 서호시장',
+            feature: '장어 육수에 시래기를 넣어 끓인 통영식 해장 국밥이에요.' },
+        ],
+      },
+      {
+        name: '안동', emoji: '🐔', type: '중소도시',
+        region: '경상북도', summary: '한국 정신문화의 수도, 전통이 살아있는 고장',
+        attractions: [
+          { name: '하회마을', desc: '낙동강이 마을을 휘감는 유네스코 세계유산 전통 마을이에요.' },
+          { name: '월영교', desc: '밤이면 조명이 켜지는 목조 다리. 야경 산책 명소예요.' },
+        ],
+        stays: [
+          { name: '안동 한옥스테이', type: '가성비', desc: '전통 한옥에서 하룻밤 묵는 체험을 할 수 있어요.' },
+          { name: '안동 시내 호텔', type: '분위기', desc: '시내 중심이라 관광지 이동이 편해요.' },
+        ],
+        foods: [
+          { name: '안동찜닭 골목', menu: '안동찜닭', price: '1마리 약 2.5~3.5만 원(2~3인)',
+            area: '안동 구시장 찜닭골목',
+            feature: '간장 양념에 닭과 채소, 당면을 졸인 안동 대표 음식. 골목에 가게가 모여 있어요.' },
+          { name: '헛제삿밥 식당', menu: '헛제삿밥(제사 음식 비빔밥)', price: '1인 약 1.2~1.5만 원',
+            area: '안동시 일대',
+            feature: '제사 음식을 본떠 만든 안동 향토 비빔밥. 간장으로 담백하게 비벼 먹어요.' },
+          { name: '안동간고등어 정식', menu: '간고등어구이 정식', price: '1인 약 1~1.4만 원',
+            area: '안동시 일대',
+            feature: '소금에 절인 안동간고등어를 노릇하게 구워 백반과 함께 내는 정식이에요.' },
+        ],
+      },
+      {
+        name: '군산', emoji: '🍞', type: '소도시',
+        region: '전라북도', summary: '근대 역사의 흔적이 골목마다 남아있는 항구 도시',
+        attractions: [
+          { name: '경암동 철길마을', desc: '집들 사이로 기찻길이 지나는 옛 마을. 레트로 사진 명소예요.' },
+          { name: '신흥동 일본식 가옥', desc: '일제강점기에 지어진 옛 가옥. 근대 건축을 볼 수 있어요.' },
+        ],
+        stays: [
+          { name: '근대거리 게스트하우스', type: '가성비', desc: '근대문화거리 한가운데라 도보 관광이 편해요.' },
+          { name: '새만금 바다 펜션', type: '분위기', desc: '서해 바다와 일몰을 감상할 수 있어요.' },
+        ],
+        foods: [
+          { name: '이성당', menu: '단팥빵·야채빵', price: '개당 약 2,000~3,000원',
+            area: '군산시 중앙로',
+            feature: '우리나라에서 가장 오래된 빵집. 단팥빵과 야채빵을 사려는 줄이 길어요.' },
+          { name: '복성루', menu: '짬뽕', price: '1인 약 1~1.2만 원',
+            area: '군산시 미원동',
+            feature: '해물이 푸짐하게 올라간 군산식 짬뽕 맛집. 점심에만 영업해요.' },
+          { name: '한일옥', menu: '무국(소고기뭇국)·육회', price: '1인 약 1~1.3만 원',
+            area: '군산시 영화동',
+            feature: '맑고 시원한 소고기뭇국이 대표 메뉴인 군산 노포 식당이에요.' },
+        ],
+      },
+      {
+        name: '목포', emoji: '🚠', type: '중소도시',
+        region: '전라남도', summary: '맛의 도시로 불리는 서남해안의 항구',
+        attractions: [
+          { name: '목포 해상케이블카', desc: '유달산과 바다 위를 가로지르는 국내 최장급 케이블카예요.' },
+          { name: '유달산', desc: '목포 시내와 다도해가 한눈에 보이는 산. 산책로가 잘 되어 있어요.' },
+        ],
+        stays: [
+          { name: '목포역 근처 호텔', type: '가성비', desc: 'KTX역과 가까워 이동이 편해요.' },
+          { name: '평화광장 오션뷰 호텔', type: '분위기', desc: '바다와 분수쇼를 감상할 수 있어요.' },
+        ],
+        foods: [
+          { name: '영란횟집', menu: '민어회·민어요리', price: '1인 약 3~5만 원',
+            area: '목포시 중동',
+            feature: '여름 보양식 민어회로 유명한 목포 노포. 부위별로 맛이 다양해요.' },
+          { name: '독천식당', menu: '낙지요리(연포탕·낙지볶음)', price: '1인 약 1.5~2.5만 원',
+            area: '목포시 일대',
+            feature: '세발낙지의 고장 목포의 낙지 요리 전문점. 연포탕이 인기예요.' },
+          { name: '코롬방제과', menu: '새우바게트·크림치즈바게트', price: '개당 약 4,000~6,000원',
+            area: '목포시 번화로',
+            feature: '오래된 목포 빵집. 새우바게트와 크림치즈바게트가 명물이에요.' },
+        ],
+      },
+      {
+        name: '춘천', emoji: '🍗', type: '중소도시',
+        region: '강원특별자치도', summary: '호수와 닭갈비의 도시, 서울에서 가까운 낭만 여행지',
+        attractions: [
+          { name: '남이섬', desc: '강을 건너 들어가는 숲의 섬. 가로수길과 산책로가 아름다워요.' },
+          { name: '소양강 스카이워크', desc: '강 위를 걷는 투명 유리 전망대. 소양강 처녀상이 함께 있어요.' },
+        ],
+        stays: [
+          { name: '춘천역 근처 호텔', type: '가성비', desc: 'ITX·전철로 서울에서 오기 편해요.' },
+          { name: '강촌 리조트 펜션', type: '분위기', desc: '강과 산을 낀 자연 속 숙소예요.' },
+        ],
+        foods: [
+          { name: '명동 닭갈비 골목', menu: '춘천 닭갈비', price: '1인 약 1.2~1.4만 원',
+            area: '춘천시 명동 닭갈비골목',
+            feature: '철판에 닭과 채소를 매콤하게 볶아 먹는 춘천 대표 음식. 볶음밥은 필수예요.' },
+          { name: '샘밭막국수', menu: '메밀막국수·수육', price: '1인 약 9,000~1.1만 원',
+            area: '춘천시 신북읍',
+            feature: '닭갈비와 짝꿍인 시원한 메밀막국수. 춘천의 대표 별미예요.' },
+          { name: '감자밭 카페', menu: '감자빵·커피', price: '1개 약 3,500~4,000원',
+            area: '춘천시 신북읍',
+            feature: '진짜 감자처럼 생긴 감자빵으로 유명해진 베이커리 카페예요.' },
+        ],
+      },
+      {
+        name: '포항', emoji: '🤲', type: '중소도시',
+        region: '경상북도', summary: '해돋이와 싱싱한 해산물의 동해안 항구 도시',
+        attractions: [
+          { name: '호미곶 상생의 손', desc: '바다에서 솟은 거대한 손 조형물. 새해 해돋이 명소예요.' },
+          { name: '영일대 해상누각', desc: '바다 위에 세운 누각. 야경과 일출을 함께 즐길 수 있어요.' },
+        ],
+        stays: [
+          { name: '포항 시내 호텔', type: '가성비', desc: '죽도시장과 가까워 먹거리 즐기기 좋아요.' },
+          { name: '영일대 오션뷰 호텔', type: '분위기', desc: '객실에서 바다 일출을 볼 수 있어요.' },
+        ],
+        foods: [
+          { name: '죽도시장 회센터', menu: '물회·모둠회·대게', price: '1인 약 1.5~3만 원',
+            area: '포항시 죽도시장',
+            feature: '동해안 최대 규모 수산시장. 갓 잡은 해산물을 저렴하게 맛볼 수 있어요.' },
+          { name: '포항 과메기 전문점', menu: '과메기 정식', price: '1인 약 1.5~2.5만 원',
+            area: '포항시 구룡포 일대',
+            feature: '겨울 별미 과메기를 김·미역·채소에 싸 먹는 포항 향토 음식이에요.' },
+          { name: '영일대 물회 식당', menu: '물회·회덮밥', price: '1인 약 1.3~2만 원',
+            area: '포항시 영일대해변',
+            feature: '바다 전망과 함께 즐기는 시원한 물회. 더운 날 특히 인기예요.' },
+        ],
+      },
+      {
+        name: '거제', emoji: '🏝️', type: '소도시',
+        region: '경상남도', summary: '에메랄드빛 바다와 섬 풍경이 아름다운 휴양지',
+        attractions: [
+          { name: '바람의 언덕', desc: '바다를 향한 푸른 언덕과 풍차. 거제 대표 포토존이에요.' },
+          { name: '외도 보타니아', desc: '배를 타고 들어가는 해상 식물원. 이국적인 정원이 펼쳐져요.' },
+        ],
+        stays: [
+          { name: '거제 바다 펜션', type: '가성비', desc: '해변 가까운 가성비 숙소가 많아요.' },
+          { name: '거제 리조트', type: '분위기', desc: '오션뷰 객실과 수영장을 갖춘 휴양형 숙소예요.' },
+        ],
+        foods: [
+          { name: '거제 멍게비빔밥 식당', menu: '멍게비빔밥', price: '1인 약 1.2~1.5만 원',
+            area: '거제시 일대',
+            feature: '향긋한 멍게를 밥에 비벼 먹는 거제 별미. 바다 향이 가득해요.' },
+          { name: '외포항 대구탕 거리', menu: '대구탕·대구회', price: '1인 약 1.2~2만 원',
+            area: '거제시 외포항',
+            feature: '겨울 대구의 산지 외포항. 시원하고 담백한 대구탕이 유명해요.' },
+          { name: '거제 굴구이 전문점', menu: '굴구이·굴찜', price: '1인 약 2~3만 원',
+            area: '거제시 일대',
+            feature: '제철(겨울) 굴을 불판에 구워 먹는 거제 해안가 별미예요.' },
+        ],
+      },
+      {
+        name: '남해', emoji: '🌾', type: '소도시',
+        region: '경상남도', summary: '다랭이논과 독일마을이 어우러진 남쪽 끝 섬',
+        attractions: [
+          { name: '가천 다랭이마을', desc: '바다를 향해 계단처럼 펼쳐진 논. 독특한 풍경의 명소예요.' },
+          { name: '독일마을', desc: '독일에서 돌아온 분들이 만든 마을. 이국적인 빨간 지붕이 인상적이에요.' },
+        ],
+        stays: [
+          { name: '남해 바다 펜션', type: '가성비', desc: '해안 곳곳에 전망 좋은 펜션이 많아요.' },
+          { name: '독일마을 게스트하우스', type: '분위기', desc: '유럽풍 마을에서 묵는 색다른 경험을 할 수 있어요.' },
+        ],
+        foods: [
+          { name: '남해 멸치쌈밥 식당', menu: '멸치쌈밥·멸치회무침', price: '1인 약 1.2~1.5만 원',
+            area: '남해군 미조항 일대',
+            feature: '큼직한 멸치를 시래기와 졸여 쌈에 싸 먹는 남해 향토 음식이에요.' },
+          { name: '죽방멸치 정식집', menu: '죽방멸치 요리', price: '1인 약 1.5~2만 원',
+            area: '남해군 지족해협 인근',
+            feature: '전통 방식 죽방렴으로 잡은 고급 멸치로 만든 요리를 맛볼 수 있어요.' },
+          { name: '독일마을 소시지 하우스', menu: '독일식 소시지·맥주', price: '1인 약 1.5~2.5만 원',
+            area: '남해군 독일마을',
+            feature: '독일마을에서 맛보는 수제 소시지와 맥주. 바다 전망이 함께해요.' },
+        ],
+      },
+      {
+        name: '담양', emoji: '🎋', type: '소도시',
+        region: '전라남도', summary: '대나무 숲과 메타세쿼이아 길이 아름다운 슬로시티',
+        attractions: [
+          { name: '죽녹원', desc: '시원한 대나무 숲 산책로. 한여름에도 서늘하고 공기가 맑아요.' },
+          { name: '메타세쿼이아 가로수길', desc: '곧게 뻗은 나무가 줄지어 선 아름다운 산책로예요.' },
+        ],
+        stays: [
+          { name: '담양 한옥 펜션', type: '가성비', desc: '대나무 숲 근처의 조용한 한옥 숙소예요.' },
+          { name: '담양 리조트', type: '분위기', desc: '자연 속에서 여유롭게 쉴 수 있는 숙소예요.' },
+        ],
+        foods: [
+          { name: '담양 떡갈비 한정식', menu: '떡갈비 정식', price: '1인 약 1.8~2.8만 원',
+            area: '담양군 담양읍',
+            feature: '고기를 곱게 다져 구운 담양 떡갈비를 한상차림으로 즐길 수 있어요.' },
+          { name: '대통밥 전문점', menu: '대나무통밥 정식', price: '1인 약 1.5~2만 원',
+            area: '담양군 일대',
+            feature: '대나무 통에 밥을 지어 향이 은은한 담양 향토 음식이에요.' },
+          { name: '담양 국수거리', menu: '멸치국수·비빔국수', price: '1인 약 4,000~6,000원',
+            area: '담양군 관방제림 인근',
+            feature: '하천 옆에 국수 가게가 늘어선 거리. 저렴하고 정겨운 한 끼예요.' },
+        ],
+      },
+      {
+        name: '순천', emoji: '🌿', type: '중소도시',
+        region: '전라남도', summary: '갈대밭과 정원이 어우러진 생태 도시',
+        attractions: [
+          { name: '순천만 습지', desc: '드넓은 갈대밭과 철새가 모이는 갯벌. 일몰이 특히 아름다워요.' },
+          { name: '순천만 국가정원', desc: '다양한 테마로 꾸민 거대한 정원. 사계절 꽃을 볼 수 있어요.' },
+        ],
+        stays: [
+          { name: '순천 시내 호텔', type: '가성비', desc: '정원과 습지 이동이 편한 시내 숙소예요.' },
+          { name: '순천만 근처 펜션', type: '분위기', desc: '갈대밭 일몰을 가까이서 즐길 수 있어요.' },
+        ],
+        foods: [
+          { name: '순천 짱뚱어탕 식당', menu: '짱뚱어탕', price: '1인 약 1~1.3만 원',
+            area: '순천시 순천만 일대',
+            feature: '갯벌 물고기 짱뚱어를 갈아 끓인 구수한 순천 향토 보양식이에요.' },
+          { name: '웃장 국밥거리', menu: '순천식 국밥·수육', price: '1인 약 8,000~1.2만 원',
+            area: '순천시 웃장(북부시장)',
+            feature: '시장 안 국밥 골목. 푸짐한 수육과 맑은 국밥이 인기예요.' },
+          { name: '순천만 꼬막정식집', menu: '꼬막정식', price: '1인 약 1.5~2만 원',
+            area: '순천시 일대',
+            feature: '쫄깃한 벌교 꼬막을 다양하게 차려내는 남도 한상차림이에요.' },
+        ],
+      },
+      {
+        name: '단양', emoji: '🧄', type: '소도시',
+        region: '충청북도', summary: '강과 절벽, 동굴이 어우러진 산수 좋은 고장',
+        attractions: [
+          { name: '도담삼봉', desc: '남한강 위로 솟은 세 개의 봉우리. 단양의 대표 명승이에요.' },
+          { name: '만천하 스카이워크', desc: '절벽 위에서 강을 내려다보는 아찔한 전망대예요.' },
+        ],
+        stays: [
+          { name: '단양 시내 모텔', type: '가성비', desc: '구경시장과 가까워 먹거리 즐기기 좋아요.' },
+          { name: '단양강 전망 펜션', type: '분위기', desc: '강과 절벽 풍경을 객실에서 볼 수 있어요.' },
+        ],
+        foods: [
+          { name: '단양 마늘 요리 전문점', menu: '마늘떡갈비·마늘닭', price: '1인 약 1.3~1.8만 원',
+            area: '단양군 단양읍',
+            feature: '마늘 산지 단양의 별미. 마늘을 듬뿍 넣은 떡갈비와 닭 요리가 유명해요.' },
+          { name: '단양 쏘가리 매운탕집', menu: '쏘가리·잡고기 매운탕', price: '1인 약 2~3만 원',
+            area: '단양군 남한강 일대',
+            feature: '남한강 민물고기로 끓인 얼큰한 매운탕. 단양의 대표 향토 음식이에요.' },
+          { name: '구경시장 마늘만두', menu: '마늘만두·마늘순대', price: '1인 약 5,000~8,000원',
+            area: '단양 구경시장',
+            feature: '단양 마늘을 넣은 만두와 길거리 간식을 맛볼 수 있는 시장이에요.' },
+        ],
+      },
+      {
+        name: '태안', emoji: '🌷', type: '소도시',
+        region: '충청남도', summary: '서해의 고운 모래 해변과 꽃이 가득한 고장',
+        attractions: [
+          { name: '안면도 꽃지해변', desc: '할미·할아비 바위 사이로 지는 노을이 장관인 해변이에요.' },
+          { name: '신두리 해안사구', desc: '바람이 만든 거대한 모래 언덕. 국내에서 보기 드문 풍경이에요.' },
+        ],
+        stays: [
+          { name: '안면도 펜션', type: '가성비', desc: '해변 가까운 가족 단위 펜션이 많아요.' },
+          { name: '태안 리조트', type: '분위기', desc: '오션뷰와 부대시설을 갖춘 휴양형 숙소예요.' },
+        ],
+        foods: [
+          { name: '태안 게국지 식당', menu: '게국지(꽃게 김치찌개)', price: '1인 약 1.2~1.8만 원',
+            area: '태안군 일대',
+            feature: '꽃게와 묵은지를 함께 끓인 태안 향토 음식. 칼칼하고 시원해요.' },
+          { name: '안면도 대하구이집', menu: '대하소금구이·꽃게', price: '1인 약 2.5~4만 원',
+            area: '태안군 안면도',
+            feature: '가을 제철 대하를 소금에 구워 먹는 서해안 별미예요.' },
+          { name: '박속낙지탕 전문점', menu: '박속낙지탕', price: '1인 약 1.5~2.5만 원',
+            area: '태안군 일대',
+            feature: '박 속을 넣어 맑게 끓인 국물에 낙지를 데쳐 먹는 태안 별미예요.' },
+        ],
+      },
+      {
+        name: '공주', emoji: '🌰', type: '소도시',
+        region: '충청남도', summary: '백제의 옛 도읍, 고즈넉한 역사 도시',
+        attractions: [
+          { name: '공산성', desc: '금강을 끼고 두른 백제의 산성. 성벽 산책로가 잘 되어 있어요.' },
+          { name: '무령왕릉(송산리 고분군)', desc: '백제 왕의 무덤. 화려한 백제 문화를 엿볼 수 있어요.' },
+        ],
+        stays: [
+          { name: '공주 한옥마을', type: '가성비', desc: '백제 유적과 가까운 한옥 숙소예요.' },
+          { name: '공주 시내 호텔', type: '분위기', desc: '깔끔하고 이동이 편한 시내 숙소예요.' },
+        ],
+        foods: [
+          { name: '공주 칼국수 식당', menu: '손칼국수·수육', price: '1인 약 8,000~1.1만 원',
+            area: '공주시 일대',
+            feature: '직접 민 면을 시원한 국물에 끓인 공주식 칼국수가 인기예요.' },
+          { name: '공주 국밥집', menu: '소머리국밥·따로국밥', price: '1인 약 9,000~1.2만 원',
+            area: '공주시 산성시장 인근',
+            feature: '진한 국물의 국밥으로 든든하게 한 끼를 해결할 수 있어요.' },
+          { name: '공주 밤 디저트 카페', menu: '알밤빵·밤 라떼', price: '1개 약 3,000~4,000원',
+            area: '공주시 일대',
+            feature: '밤의 고장 공주의 특산 디저트. 알밤을 넣은 빵과 음료가 별미예요.' },
+        ],
+      },
+      {
+        name: '부여', emoji: '🪷', type: '소도시',
+        region: '충청남도', summary: '백제의 마지막 수도, 연꽃이 아름다운 고장',
+        attractions: [
+          { name: '부소산성·낙화암', desc: '백제 멸망의 전설이 깃든 산성과 절벽이에요.' },
+          { name: '궁남지', desc: '백제 시대 인공 연못. 여름이면 연꽃이 가득 피어나요.' },
+        ],
+        stays: [
+          { name: '부여 한옥마을', type: '가성비', desc: '백제 유적과 가까운 한옥 숙소예요.' },
+          { name: '부여 리조트', type: '분위기', desc: '백제문화단지 근처의 휴양형 숙소예요.' },
+        ],
+        foods: [
+          { name: '부여 연잎밥 전문점', menu: '연잎밥 정식', price: '1인 약 1.3~1.8만 원',
+            area: '부여군 일대',
+            feature: '연잎에 밥을 싸서 쪄낸 향긋한 부여 향토 음식이에요.' },
+          { name: '장원막국수', menu: '막국수·편육', price: '1인 약 8,000~1만 원',
+            area: '부여군 부여읍',
+            feature: '부여에서 손꼽히는 막국수 맛집. 새콤한 비빔막국수가 인기예요.' },
+          { name: '구드래 돌쌈밥집', menu: '돌쌈밥 정식', price: '1인 약 1.3~1.8만 원',
+            area: '부여군 구드래 일원',
+            feature: '돌솥밥에 다양한 쌈과 반찬을 곁들이는 건강한 한상차림이에요.' },
+        ],
+      },
+      {
+        name: '진주', emoji: '🏰', type: '중소도시',
+        region: '경상남도', summary: '남강과 진주성, 유등축제로 유명한 역사 도시',
+        attractions: [
+          { name: '진주성·촉석루', desc: '남강을 굽어보는 성과 누각. 임진왜란 역사의 현장이에요.' },
+          { name: '진주 남강', desc: '가을이면 강에 등불이 떠다니는 유등축제가 열려요.' },
+        ],
+        stays: [
+          { name: '진주 시내 호텔', type: '가성비', desc: '진주성과 가까워 도보 관광이 편해요.' },
+          { name: '남강뷰 호텔', type: '분위기', desc: '객실에서 남강 야경을 감상할 수 있어요.' },
+        ],
+        foods: [
+          { name: '천황식당', menu: '진주비빔밥(육회비빔밥)', price: '1인 약 1.2~1.6만 원',
+            area: '진주시 대안동',
+            feature: '100년 넘은 노포. 신선한 육회를 올린 화려한 진주비빔밥이 대표예요.' },
+          { name: '진주냉면 전문점', menu: '진주냉면', price: '1인 약 1~1.3만 원',
+            area: '진주시 일대',
+            feature: '해물 육수에 바삭한 육전을 올리는 것이 특징인 진주식 냉면이에요.' },
+          { name: '진주 장터국밥집', menu: '소고기국밥', price: '1인 약 8,000~1만 원',
+            area: '진주중앙시장 인근',
+            feature: '맑고 깔끔한 국물의 진주식 소고기국밥으로 든든한 한 끼를 즐겨요.' },
+        ],
+      },
+      {
+        name: '양양', emoji: '🏄', type: '소도시',
+        region: '강원특별자치도', summary: '서핑과 솔숲 해변으로 떠오른 동해안 여행지',
+        attractions: [
+          { name: '하조대', desc: '소나무와 바위 절벽, 정자가 어우러진 동해안 절경이에요.' },
+          { name: '낙산사', desc: '바다를 내려다보는 천년 고찰. 해수관음상이 유명해요.' },
+        ],
+        stays: [
+          { name: '양양 서피비치 게스트하우스', type: '가성비', desc: '서핑 해변 근처의 활기찬 숙소예요.' },
+          { name: '양양 오션뷰 펜션', type: '분위기', desc: '솔숲과 바다 풍경을 함께 즐길 수 있어요.' },
+        ],
+        foods: [
+          { name: '양양 송이버섯 요리집', menu: '송이전골·송이정식', price: '1인 약 2~4만 원',
+            area: '양양군 일대',
+            feature: '가을 자연산 송이버섯의 산지 양양. 향이 진한 송이 요리를 맛볼 수 있어요.' },
+          { name: '양양 물회 식당', menu: '물회·회덮밥', price: '1인 약 1.3~2만 원',
+            area: '양양군 남애항 인근',
+            feature: '갓 잡은 해산물로 만든 시원한 물회를 바다 전망과 즐길 수 있어요.' },
+          { name: '서피비치 브런치 카페', menu: '브런치·커피', price: '1인 약 1~1.8만 원',
+            area: '양양군 서피비치 일대',
+            feature: '서핑 해변 분위기의 카페. 바다를 보며 브런치를 즐기기 좋아요.' },
+        ],
+      },
+      {
+        name: '보성', emoji: '🍵', type: '소도시',
+        region: '전라남도', summary: '드넓은 녹차밭이 펼쳐진 차의 고장',
+        attractions: [
+          { name: '보성 녹차밭(대한다원)', desc: '계단처럼 펼쳐진 녹차밭. 삼나무 길과 함께 사진 명소예요.' },
+          { name: '율포 해수욕장', desc: '녹차밭과 가까운 바닷가. 해수녹차탕으로도 유명해요.' },
+        ],
+        stays: [
+          { name: '녹차밭 근처 펜션', type: '가성비', desc: '차밭 풍경을 가까이서 즐길 수 있는 숙소예요.' },
+          { name: '율포 해변 리조트', type: '분위기', desc: '바다와 해수녹차탕을 함께 누릴 수 있어요.' },
+        ],
+        foods: [
+          { name: '보성 녹돈 전문점', menu: '녹차 먹인 돼지고기 구이', price: '1인 약 1.5~2.2만 원',
+            area: '보성군 일대',
+            feature: '녹차 성분을 먹여 키운 돼지고기. 잡내가 적고 담백한 것이 특징이에요.' },
+          { name: '벌교 꼬막정식집', menu: '꼬막정식', price: '1인 약 1.5~2.5만 원',
+            area: '보성군 벌교읍',
+            feature: '꼬막의 본고장 벌교. 삶은 꼬막, 무침, 전 등이 한상에 차려져요.' },
+          { name: '녹차 디저트 카페', menu: '녹차아이스크림·녹차냉면', price: '1인 약 4,000~9,000원',
+            area: '보성군 녹차밭 인근',
+            feature: '보성 녹차로 만든 아이스크림과 냉면 등 이색 메뉴를 맛볼 수 있어요.' },
+        ],
+      },
+      {
+        name: '영주', emoji: '🛕', type: '소도시',
+        region: '경상북도', summary: '천년 고찰 부석사와 인삼·한우의 고장',
+        attractions: [
+          { name: '부석사', desc: '무량수전으로 유명한 천년 고찰. 산 아래 풍경이 장관이에요.' },
+          { name: '무섬마을', desc: '강이 마을을 감싸 도는 전통 마을. 외나무다리가 명물이에요.' },
+        ],
+        stays: [
+          { name: '영주 시내 호텔', type: '가성비', desc: '관광지 이동이 편한 시내 숙소예요.' },
+          { name: '부석사 근처 펜션', type: '분위기', desc: '산자락의 조용한 자연 속 숙소예요.' },
+        ],
+        foods: [
+          { name: '영주 한우 전문점', menu: '영주 한우 구이', price: '1인 약 3~5만 원',
+            area: '영주시 풍기 일대',
+            feature: '품질 좋기로 이름난 영주 한우를 합리적인 가격에 맛볼 수 있어요.' },
+          { name: '풍기 인삼 요리집', menu: '인삼튀김·인삼삼계탕', price: '1인 약 1.5~2.5만 원',
+            area: '영주시 풍기읍',
+            feature: '인삼 산지 풍기의 별미. 바삭한 인삼튀김과 삼계탕이 인기예요.' },
+          { name: '영주 묵밥 식당', menu: '메밀묵밥', price: '1인 약 7,000~9,000원',
+            area: '영주시 일대',
+            feature: '메밀묵을 채소와 함께 시원한 육수에 말아 먹는 소박한 향토 음식이에요.' },
+        ],
+      },
+      {
+        name: '강화도', emoji: '🗿', type: '소도시',
+        region: '인천광역시', summary: '고인돌과 역사 유적이 가득한 서해의 섬',
+        attractions: [
+          { name: '강화 고인돌', desc: '청동기 시대 거대한 고인돌. 유네스코 세계유산이에요.' },
+          { name: '광성보', desc: '바다를 지키던 조선 시대 진지. 산책로와 함께 둘러볼 수 있어요.' },
+        ],
+        stays: [
+          { name: '강화 펜션', type: '가성비', desc: '섬 곳곳에 가족 단위 펜션이 많아요.' },
+          { name: '석모도 온천 리조트', type: '분위기', desc: '바다 전망 노천 온천을 즐길 수 있어요.' },
+        ],
+        foods: [
+          { name: '강화 젓국갈비 식당', menu: '젓국갈비', price: '1인 약 1.5~2.2만 원',
+            area: '강화군 일대',
+            feature: '새우젓으로 간을 한 맑은 국물의 갈비탕. 강화 향토 음식이에요.' },
+          { name: '강화 밴댕이 전문점', menu: '밴댕이회·밴댕이무침', price: '1인 약 1.3~2만 원',
+            area: '강화군 후포항 인근',
+            feature: '제철(초여름) 밴댕이를 회와 무침으로 다양하게 맛볼 수 있어요.' },
+          { name: '강화 순무·약쑥 한방오리집', menu: '한방오리·순무김치', price: '1인 약 1.8~2.8만 원',
+            area: '강화군 일대',
+            feature: '강화 특산 약쑥을 넣은 오리 요리와 순무김치를 함께 즐길 수 있어요.' },
+        ],
+      },
+      {
+        name: '가평', emoji: '🌳', type: '소도시',
+        region: '경기도', summary: '수목원과 호수가 어우러진 수도권 근교 자연 여행지',
+        attractions: [
+          { name: '아침고요수목원', desc: '사계절 꽃과 정원이 아름다운 대형 수목원이에요.' },
+          { name: '쁘띠프랑스·이탈리아마을', desc: '유럽풍으로 꾸민 테마 마을. 사진 찍기 좋아요.' },
+        ],
+        stays: [
+          { name: '가평 펜션', type: '가성비', desc: '계곡·호수 근처 가족 펜션이 많아요.' },
+          { name: '청평호 리조트', type: '분위기', desc: '호수 전망과 부대시설을 갖춘 숙소예요.' },
+        ],
+        foods: [
+          { name: '가평 잣 요리 전문점', menu: '잣국수·잣두부', price: '1인 약 1~1.5만 원',
+            area: '가평군 일대',
+            feature: '잣의 고장 가평. 고소한 잣을 넣은 국수와 두부 요리가 별미예요.' },
+          { name: '가평 닭갈비·막국수집', menu: '닭갈비·막국수', price: '1인 약 1.2~1.4만 원',
+            area: '가평군 일대',
+            feature: '매콤한 닭갈비와 시원한 막국수를 함께 즐기는 인기 조합이에요.' },
+          { name: '가평 송어회 식당', menu: '송어회·송어매운탕', price: '1인 약 1.5~2.5만 원',
+            area: '가평군 계곡 일대',
+            feature: '맑은 물에서 키운 송어를 회와 매운탕으로 맛보는 가평 별미예요.' },
+        ],
+      },
+      {
+        name: '정선', emoji: '⛰️', type: '소도시',
+        region: '강원특별자치도', summary: '깊은 산과 5일장, 아리랑의 고장',
+        attractions: [
+          { name: '정선 5일장', desc: '산나물과 먹거리가 가득한 정겨운 전통 5일장이에요.' },
+          { name: '병방치 스카이워크', desc: '아찔한 절벽 위에서 강줄기를 내려다보는 전망대예요.' },
+        ],
+        stays: [
+          { name: '정선 시내 모텔', type: '가성비', desc: '5일장과 가까워 장날 여행에 편해요.' },
+          { name: '하이원 리조트', type: '분위기', desc: '산속 대형 리조트로 사계절 즐길 거리가 많아요.' },
+        ],
+        foods: [
+          { name: '정선 곤드레밥 식당', menu: '곤드레나물밥', price: '1인 약 9,000~1.2만 원',
+            area: '정선군 일대',
+            feature: '향긋한 곤드레나물을 넣어 지은 밥을 양념장에 비벼 먹는 별미예요.' },
+          { name: '정선 콧등치기국수집', menu: '콧등치기국수(메밀국수)', price: '1인 약 7,000~9,000원',
+            area: '정선 아리랑시장',
+            feature: '면이 굵어 먹을 때 콧등을 친다 해서 붙은 이름의 정선 메밀국수예요.' },
+          { name: '정선 황기족발 전문점', menu: '황기족발', price: '1인 약 1.5~2.5만 원',
+            area: '정선군 일대',
+            feature: '약재 황기를 넣어 삶아 잡내가 적고 담백한 정선식 족발이에요.' },
+        ],
+      },
+      {
+        name: '서산', emoji: '🦪', type: '소도시',
+        region: '충청남도', summary: '서해의 갯벌과 옛 읍성이 있는 충남 여행지',
+        attractions: [
+          { name: '해미읍성', desc: '잘 보존된 조선 시대 읍성. 너른 잔디와 성벽 산책이 좋아요.' },
+          { name: '간월암', desc: '물이 들면 섬이 되는 바다 위 암자. 일몰 명소로 유명해요.' },
+        ],
+        stays: [
+          { name: '서산 시내 호텔', type: '가성비', desc: '관광지 이동이 편한 시내 숙소예요.' },
+          { name: '서산 바다 펜션', type: '분위기', desc: '서해 갯벌과 일몰을 감상할 수 있어요.' },
+        ],
+        foods: [
+          { name: '서산 게국지 식당', menu: '게국지', price: '1인 약 1.2~1.8만 원',
+            area: '서산시 일대',
+            feature: '꽃게와 묵은지를 넣고 끓인 충남 서해안의 칼칼한 향토 음식이에요.' },
+          { name: '서산 어리굴젓 정식집', menu: '어리굴젓 정식', price: '1인 약 1.2~1.6만 원',
+            area: '서산시 간월도 인근',
+            feature: '간월도 특산 어리굴젓을 중심으로 차려지는 짭조름한 밥상이에요.' },
+          { name: '서산 우럭젓국 전문점', menu: '우럭젓국', price: '1인 약 1.2~1.8만 원',
+            area: '서산시 일대',
+            feature: '말린 우럭을 넣어 맑게 끓인 시원하고 담백한 서산 향토 국이에요.' },
+        ],
+      },
+    ];
+
+    /* --------------------------------------------------------
+       2) 화면 요소 미리 찾아두기
+       -------------------------------------------------------- */
+    const emojiEl      = document.getElementById('emoji');
+    const destNameEl   = document.getElementById('destName');
+    const destTypeEl   = document.getElementById('destType');
+    const resultTextEl = document.getElementById('resultText');
+    const spinBtn      = document.getElementById('spinBtn');
+    const detailEl     = document.getElementById('detail');
+
+    /* --------------------------------------------------------
+       3) 여행지 한 곳을 무작위로 뽑기
+       -------------------------------------------------------- */
+    function getRandomDestination() {
+      const index = Math.floor(Math.random() * destinations.length);
+      return destinations[index];
+    }
+
+    /* --------------------------------------------------------
+       4) ★핵심★ 룰렛 돌리기
+       -------------------------------------------------------- */
+    let isSpinning = false;
+
+    function spinRoulette() {
+      if (isSpinning) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      spinBtn.textContent = '룰렛이 도는 중...';
+      resultTextEl.innerHTML = '&nbsp;';
+      detailEl.style.display = 'none';
+      emojiEl.classList.remove('pop');
+      destNameEl.classList.remove('pop');
+
+      let tickCount = 0;
+      const totalTicks = 28; // 28번 바뀐 뒤 멈춤
+
+      function tick() {
+        const randomDest = getRandomDestination();
+        emojiEl.textContent    = randomDest.emoji;
+        destNameEl.textContent = randomDest.name;
+        destTypeEl.textContent = randomDest.type;
+        tickCount++;
+
+        if (tickCount >= totalTicks) {
+          finishSpin(randomDest); // 멈춤!
+        } else {
+          // 횟수가 커질수록 기다리는 시간을 길게 → 점점 느려짐
+          const delay = 55 + tickCount * tickCount * 0.7;
+          setTimeout(tick, delay);
+        }
+      }
+      tick();
+    }
+
+    /* --------------------------------------------------------
+       5) 룰렛이 멈췄을 때 - 결과 확정 + 상세정보 표시
+       -------------------------------------------------------- */
+    function finishSpin(dest) {
+      isSpinning = false;
+      spinBtn.disabled = false;
+      spinBtn.textContent = '🎰 다시 돌리기';
+      resultTextEl.textContent = '🎉 오늘의 여행지는 "' + dest.name + '" 입니다!';
+      emojiEl.classList.add('pop');
+      destNameEl.classList.add('pop');
+      renderDetail(dest);
+      detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* --------------------------------------------------------
+       6) ★핵심★ 상세정보 화면 그리기
+       -------------------------------------------------------- */
+    function renderDetail(dest) {
+      let html = '';
+
+      // ----- 도시 소개 -----
+      html += '<div class="section-title">📍 ' + dest.name + ' 여행</div>';
+      html += '<div class="info-card">';
+      html += '  <div class="desc">' + dest.region + ' · ' + dest.type + '<br />' +
+              dest.summary + '</div>';
+      html += '</div>';
+
+      // ----- 볼거리 (각 항목에 블로그 링크) -----
+      html += '<div class="section-title">📸 볼거리</div>';
+      dest.attractions.forEach(function (place) {
+        html += '<div class="info-card">';
+        html += '  <div class="name">' + place.name + '</div>';
+        html += '  <div class="desc">' + place.desc + '</div>';
+        // 블로그 검색 버튼: 도시명 + 볼거리명 으로 네이버 블로그 검색
+        html += '  <button class="blog-link" onclick="searchBlog(\'' +
+                dest.name + ' ' + place.name + '\')">📝 ' + place.name +
+                ' 블로그 후기</button>';
+        html += '</div>';
+      });
+
+      // ----- 숙소 (간단히) -----
+      html += '<div class="section-title">🏨 숙소</div>';
+      dest.stays.forEach(function (stay) {
+        const badgeClass = stay.type === '가성비' ? 'badge-value' : 'badge-mood';
+        html += '<div class="info-card">';
+        html += '  <div class="name">' + stay.name +
+                '    <span class="badge ' + badgeClass + '">' + stay.type + '</span></div>';
+        html += '  <div class="desc">' + stay.desc + '</div>';
+        html += '</div>';
+      });
+
+      // ----- 맛집 (상세 + 블로그 링크) -----
+      html += '<div class="section-title">🍽️ 맛집 (메뉴 · 가격 · 특징)</div>';
+      dest.foods.forEach(function (food, i) {
+        html += '<div class="food-card">';
+        html += '  <div class="food-name">' + (i + 1) + '. ' + food.name + '</div>';
+        html += foodRow('🍴 대표메뉴', food.menu);
+        html += foodRow('💰 가격대', food.price);
+        html += foodRow('📍 위치', food.area);
+        html += foodRow('✨ 특징', food.feature);
+        // 블로그 검색 버튼: 도시명 + 맛집명 으로 네이버 블로그 검색
+        html += '  <button class="blog-link" onclick="searchBlog(\'' +
+                dest.name + ' ' + food.name + '\')">📝 ' + food.name +
+                ' 블로그 후기</button>';
+        html += '</div>';
+      });
+
+      // ----- 검색 영역 (네이버 + 티맵) -----
+      html += '<div class="section-title">🔎 최신 정보 검색</div>';
+      html += '<div class="search-box">';
+      html += '  <div class="guide">위 정보는 참고용 예시예요. 아래 버튼으로 ' +
+              '"' + dest.name + '"의 최신 정보를 새 창에서 확인하세요.</div>';
+      html += '  <button class="btn btn-naver" onclick="searchNaver(\'' + dest.name +
+              '\')">🌐 네이버에서 ' + dest.name + ' 맛집 검색</button>';
+      html += '  <button class="btn btn-map" onclick="searchNaverMap(\'' + dest.name +
+              '\')">🗺️ 네이버 지도에서 ' + dest.name + ' 보기</button>';
+      html += '  <button class="btn btn-tmap" onclick="searchTmapFood(\'' + dest.name +
+              '\')">🚗 ' + dest.name + ' 티맵 인기 맛집 검색</button>';
+      // 티맵 안내문
+      html += '  <div class="tmap-note">※ 티맵의 \'인기 맛집(미식랭킹)\'은 ' +
+              '티맵 앱 안에서만 볼 수 있어요. 위 버튼은 네이버에서 ' +
+              '"' + dest.name + ' 티맵 맛집"을 검색해 관련 글을 보여줍니다. ' +
+              '정확한 순위는 스마트폰의 티맵 앱에서 확인하세요!</div>';
+      html += '</div>';
+
+      detailEl.innerHTML = html;
+      detailEl.style.display = 'block';
+    }
+
+    /* 맛집 정보 한 줄 만들기 */
+    function foodRow(label, value) {
+      return '<div class="food-row">' +
+             '  <div class="food-label">' + label + '</div>' +
+             '  <div class="food-value">' + value + '</div>' +
+             '</div>';
+    }
+
+    /* --------------------------------------------------------
+       7) 검색 기능들 - 모두 '새 탭으로 검색 페이지 열기' 방식
+       -------------------------------------------------------- */
+
+    // (1) 관련 블로그 검색: 네이버 블로그 탭에서 검색 결과 열기
+    //     where=blog → 블로그 글만 모아서 보여줌
+    function searchBlog(keyword) {
+      const url = 'https://search.naver.com/search.naver?where=blog&query=' +
+                  encodeURIComponent(keyword);
+      window.open(url, '_blank');
+    }
+
+    // (2) 네이버 통합검색: 'OO 맛집 추천' 검색
+    function searchNaver(cityName) {
+      const url = 'https://search.naver.com/search.naver?query=' +
+                  encodeURIComponent(cityName + ' 맛집 추천');
+      window.open(url, '_blank');
+    }
+
+    // (3) 네이버 지도: 'OO 맛집' 검색
+    function searchNaverMap(cityName) {
+      const url = 'https://map.naver.com/p/search/' +
+                  encodeURIComponent(cityName + ' 맛집');
+      window.open(url, '_blank');
+    }
+
+    // (4) 티맵 인기 맛집: 네이버에서 'OO 티맵 맛집' 검색
+    //     ※ 티맵은 인기 맛집 순위를 공개 API로 제공하지 않아,
+    //       관련 정보를 검색해 보여주는 방식으로 만들었어요.
+    function searchTmapFood(cityName) {
+      const url = 'https://search.naver.com/search.naver?query=' +
+                  encodeURIComponent(cityName + ' 티맵 맛집');
+      window.open(url, '_blank');
+    }
+  </script>
+</body>
+</html>
